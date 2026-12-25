@@ -1,0 +1,8 @@
+net_id,mode,case,bi,max_fea_err_pct,centre_err_pct,surface_err_pct,rms_fea_err_pct,max_tail_err_pct,max_exact_err_pct,rms_exact_err_pct,epochs,wall_time_s,status
+pinn_bi0p1_h64d4e4000s42,case,bi0p1,0.1,1.1136,0.4845,1.0683,0.0838,0.9014,0.4373,0.0776,4000,105.5,done
+pinn_bi1p0_h64d4e4000s42,case,bi1p0,1.0,3.3877,1.0084,3.3877,0.2169,1.4431,0.9106,0.1855,4000,104.7,done
+pinn_bi10_h64d4e4000s42,case,bi10,10.0,6.5079,3.4993,6.5079,0.7689,3.6285,4.2729,0.8043,4000,104.3,done
+pinn_bi10_h64d4e8000s42,case,bi10,10.0,6.3510,1.1226,6.3510,0.3698,1.2067,1.4649,0.4205,8000,214.9,done
+pinn_para_h64d4e4000s42,para,bi0p1,0.1,6.5533,6.5533,6.2940,2.6953,6.5533,6.7391,2.6660,4000,93.7,done
+pinn_para_h64d4e4000s42,para,bi1p0,1.0,4.9326,4.9326,2.3756,1.4315,4.9326,5.0966,1.3869,4000,93.7,done
+pinn_para_h64d4e4000s42,para,bi10,10.0,18.7977,9.1532,18.7977,1.3748,9.1532,9.2976,1.2179,4000,93.7,done

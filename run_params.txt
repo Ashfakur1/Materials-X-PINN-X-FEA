@@ -1,0 +1,14 @@
+10
+50
+382.1656051
+7850
+5000
+850
+30
+24.31708407
+0.01215854204
+spheremesh_bi1p0_m0p3125
+0.3125
+E:\Ashfakur\MSC\Thesis\PINN X FEA\Codes\Results
+sphere_T_field.csv
+E:\Ashfakur\MSC\Thesis\PINN X FEA\Codes
