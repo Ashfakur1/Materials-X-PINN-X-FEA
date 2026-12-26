@@ -1,0 +1,22 @@
+Analysis initiated from SIMULIA established products
+Abaqus JOB spheremesh_bi1p0_m0p3125
+Abaqus 2023
+Abaqus License Manager checked out the following licenses:
+Abaqus/Standard checked out 5 tokens from Flexnet server localhost.
+<9994 out of 9999 licenses remain available>.
+Begin Analysis Input File Processor
+12/26/2026 12:25:19 PM
+Run pre.exe
+12/26/2026 12:25:22 PM
+End Analysis Input File Processor
+Begin Abaqus/Standard Analysis
+12/26/2026 12:25:22 PM
+Run standard.exe
+12/26/2026 12:27:07 PM
+End Abaqus/Standard Analysis
+Begin SIM Wrap-up
+12/26/2026 12:27:08 PM
+Run SMASimUtility.exe
+12/26/2026 12:27:08 PM
+End SIM Wrap-up
+Abaqus JOB spheremesh_bi1p0_m0p3125 COMPLETED

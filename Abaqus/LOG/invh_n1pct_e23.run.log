@@ -1,0 +1,22 @@
+Analysis initiated from SIMULIA established products
+Abaqus JOB invh_n1pct_e23
+Abaqus 2023
+Abaqus License Manager checked out the following licenses:
+Abaqus/Standard checked out 5 tokens from Flexnet server localhost.
+<9994 out of 9999 licenses remain available>.
+Begin Analysis Input File Processor
+12/26/2026 2:36:25 PM
+Run pre.exe
+12/26/2026 2:36:28 PM
+End Analysis Input File Processor
+Begin Abaqus/Standard Analysis
+12/26/2026 2:36:28 PM
+Run standard.exe
+12/26/2026 2:37:10 PM
+End Abaqus/Standard Analysis
+Begin SIM Wrap-up
+12/26/2026 2:37:12 PM
+Run SMASimUtility.exe
+12/26/2026 2:37:12 PM
+End SIM Wrap-up
+Abaqus JOB invh_n1pct_e23 COMPLETED
