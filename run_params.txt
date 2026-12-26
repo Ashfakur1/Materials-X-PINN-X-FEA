@@ -1,0 +1,14 @@
+10
+50
+382.1656051
+7850
+5269.596904
+850
+30
+24.31708407
+0.01215854204
+invh_n5pct_e26
+0.625
+E:\Ashfakur\MSC\Thesis\Materials X PINN X FEA\Codes\Results
+sphere_T_field_inverse.csv
+E:\Ashfakur\MSC\Thesis\Materials X PINN X FEA\Codes

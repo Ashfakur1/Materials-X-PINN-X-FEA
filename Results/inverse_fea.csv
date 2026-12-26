@@ -1,0 +1,10 @@
+test_id,noise_pct,param,truth,guess,identified,err_pct,n_solves,wall_time_s,status
+props,0,k,50,25,49.9394,-0.121,20,1834,done
+props,0,rhoc,3e+06,1.5e+06,2.99068e+06,-0.311,20,1834,done
+props,1,k,50,25,49.1211,-1.758,18,1752,done
+props,1,rhoc,3e+06,1.5e+06,2.97695e+06,-0.768,18,1752,done
+props,5,k,50,25,38.9178,-22.164,16,1691,done
+props,5,rhoc,3e+06,1.5e+06,2.7126e+06,-9.580,16,1691,done
+h,0,h,5000,2000,5010.95,0.219,15,1209,done
+h,1,h,5000,2000,5005.7,0.114,17,1636,done
+h,5,h,5000,2000,5269.6,5.392,17,1621,done

@@ -1,0 +1,2 @@
+job_name,bi,mesh_mm,n_frames,max_err_norm,center_err_norm,surface_err_norm,rms_err_norm
+selftest_bi1p0_m0p625,1.0,0.625,61,0.0062002209510079115,0.005422303699632307,0.0062002209510079115,0.0018434021907407208
