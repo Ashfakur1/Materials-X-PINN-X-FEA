@@ -1,8 +1,0 @@
-net_id,mode,case,epochs,wall_time_s,status,max_fea_err_pct,max_exact_err_pct,device,torch
-pinn_bi0p1_h64d4e4000s42,case,bi0p1,4000,105.5,done,1.1136,0.4373,cpu,2.14.1+cpu
-pinn_bi1p0_h64d4e4000s42,case,bi1p0,4000,104.7,done,3.3877,0.9106,cpu,2.14.1+cpu
-pinn_bi10_h64d4e4000s42,case,bi10,4000,104.3,done,6.5079,4.2729,cpu,2.14.1+cpu
-pinn_bi10_h64d4e8000s42,case,bi10,8000,214.9,done,6.3510,1.4649,cpu,2.14.1+cpu
-pinn_para_h64d4e4000s42,para,bi0p1,4000,93.7,done,6.5533,6.7391,cpu,2.14.1+cpu
-pinn_para_h64d4e4000s42,para,bi1p0,4000,93.7,done,4.9326,5.0966,cpu,2.14.1+cpu
-pinn_para_h64d4e4000s42,para,bi10,4000,93.7,done,18.7977,9.2976,cpu,2.14.1+cpu
