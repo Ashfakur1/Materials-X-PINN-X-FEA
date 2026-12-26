@@ -95,8 +95,8 @@ H_TRUE = 5000.0             # W/(m^2 K)  -> Bi = 1 (the bi1p0 forward case)
 INV_TRUTH = {'k': K_TRUE, 'rhoc': RHOC_TRUE, 'h': H_TRUE}
 INV_GUESS = {'k': 25.0, 'rhoc': 1.5e6, 'h': 2000.0}    # starting guesses (50-60% low)
 INV_NOISE_PCT = (0.0, 1.0, 5.0)            # sigma = pct/100 * (T_i - T_inf)
-INV_SENSOR_SETS = {'props': ('center', 'r025', 'r050'),   # interior thermocouples
-                   'h': ('r075', 'surface')}              # surface/near-surface sensors
+INV_SENSOR_SETS = {'props': ('r025', 'r050', 'r075', 'surface'),  # surface + interior probes
+                   'h': ('r075', 'surface')}                      # surface/near-surface sensors
 N_SENSOR_TIMES = 60                        # samples per probe, uniform in time
 MEAS_CSV = 'sphere_measurements.csv'
 INV_PINN_CSV = 'inverse_pinn.csv'
@@ -624,7 +624,7 @@ def train_parametric_net(net, cases, tens_by_case, args, device):
 
 # ============================================================================
 # INVERSE PROBLEMS (tests 2 and 3): trainable-parameter PINN
-#   test 'props': unknown k and rho*c from interior thermocouples (surface withheld)
+#   test 'props': unknown k and rho*c from r025/r050/r075/surface probes (centre withheld)
 #   test 'h':     unknown convection coefficient h from surface/near-surface sensors
 #   The parameters enter the loss directly: Fo_end = alpha t_end/R^2 with the trainable
 #   alpha = k/(rho*c) (PDE residual) and Bi = h R/k (Robin BC residual). Log-
@@ -846,9 +846,9 @@ def train_dataonly(net, s_d, x_d, th_d, args, device):
 
 def withheld_probe_metrics(net, case_true, test_id, device):
     """Max error vs the exact series at the probe that was WITHHELD from the sensors
-    (surface for the props test, centre for the h test) -- the honest measure of what
-    the identification recovered where it saw no data."""
-    x_w = 1.0 if test_id == 'props' else 0.0
+    (the centre, r = 0, for both tests) -- the honest measure of what the
+    identification recovered where it saw no data."""
+    x_w = 0.0
     s = np.linspace(0.0, 1.0, 401)
     T_p = predict_T(net, case_true, s, np.full_like(s, x_w), device)
     T_e = T_exact(np.full_like(s, x_w), s * case_true['t_end'], case_true['bi_act'],
@@ -859,7 +859,7 @@ def withheld_probe_metrics(net, case_true, test_id, device):
 
 def withheld_probe_metrics_dataonly(net, case_true, test_id, device):
     """Same metric for the physics-free comparator network."""
-    x_w = 1.0 if test_id == 'props' else 0.0
+    x_w = 0.0
     s = np.linspace(0.0, 1.0, 401)
     T_p = predict_T_dataonly(net, case_true, s, np.full_like(s, x_w), device)
     T_e = T_exact(np.full_like(s, x_w), s * case_true['t_end'], case_true['bi_act'],
@@ -1435,8 +1435,9 @@ def make_inverse_figure(test_id, results, fig_dir, res_dir):
     ax_b.set_title('(b) Identifiability trace', pad=6)
     ax_b.grid(True, which='major', ls=':', lw=0.5)
     if test_id == 'props':
-        cap = ('Inverse identification of $k$ and $\\rho c$ from noisy interior-probe '
-               'temperatures (Bi = 1): (a) identified value as % of truth at 0/1/5% '
+        cap = ('Inverse identification of $k$ and $\\rho c$ from noisy probe '
+               'temperatures, centre probe withheld (Bi = 1): (a) identified value '
+               'as % of truth at 0/1/5% '
                'noise (triangles: Abaqus least-squares baseline when available), '
                '(b) relative parameter error during training.')
     else:
@@ -1492,12 +1493,25 @@ def run_inverse(args):
     print('warm-up = %d epochs (parameters frozen), BC residual weight = %g, data weight = %g'
           % (getattr(args, 'inv_warmup', 0), getattr(args, 'w_bc_inv', args.w_bc),
              args.w_data))
-    print('Sensors (%d times/probe): props = %s (surface withheld); h = %s (core withheld).'
-          % (N_SENSOR_TIMES, '/'.join(INV_SENSOR_SETS['props']),
-             '/'.join(INV_SENSOR_SETS['h'])))
+    print('Sensors (%d times/probe): props = %s (centre withheld);'
+          % (N_SENSOR_TIMES, '/'.join(INV_SENSOR_SETS['props'])))
+    print('h = %s (centre withheld). Both tests are scored at the withheld centre probe.'
+          % '/'.join(INV_SENSOR_SETS['h']))
     meas_rows, meas_path, rebuilt = load_measurements(res_dir)
     print('data: %s%s' % (meas_path, ' (rebuilt here with the identical deterministic '
                           'rule as step 1)' if rebuilt else ''))
+    missing = []
+    for tid in tests:
+        have = set(r['probe'] for r in meas_rows if r['test_id'] == tid)
+        for tag in INV_SENSOR_SETS[tid]:
+            if tag not in have:
+                missing.append('%s/%s' % (tid, tag))
+    if missing:
+        print('!! sphere_measurements.csv is stale: probe(s) %s missing -- the sensor'
+              % ', '.join(missing))
+        print('   protocol changed; re-run step 1 first:')
+        print('   python 1_thermal_sphere_pipeline.py --sensors')
+        sys.exit(2)
     csv_path = os.path.join(res_dir, INV_PINN_CSV)
     csv_header = ['test_id', 'noise_pct', 'param', 'truth', 'guess', 'identified',
                   'err_pct', 'max_field_err_pct', 'withheld_probe', 'withheld_err_pct',
@@ -1534,7 +1548,7 @@ def run_inverse(args):
             do_net = DataOnlyNet(args.hidden, args.layers).to(device)
             info_do = train_dataonly(do_net, s_d, x_d, th_d, args, device)
             do_err = withheld_probe_metrics_dataonly(do_net, case_true, test_id, device)
-            x_w = 'surface' if test_id == 'props' else 'centre'
+            x_w = 'centre'
             ptxt = ', '.join('%s = %.4g (%+.2f%%)'
                              % (nm, identified[nm],
                                 100.0 * (identified[nm] / INV_TRUTH[nm] - 1.0))
@@ -1573,7 +1587,6 @@ def run_inverse(args):
           % ('test', 'noise%', 'param', 'truth', 'identified', 'err%',
              'withheld(PINN)', 'withheld(dataonly)'))
     for test_id in tests:
-        x_w = 'surface' if test_id == 'props' else 'centre'
         for res in results_by_test[test_id]:
             names = ('k', 'rhoc') if test_id == 'props' else ('h',)
             for nm in names:
@@ -1581,8 +1594,7 @@ def run_inverse(args):
                       % (test_id, res['noise'], nm, INV_TRUTH[nm], res['params'][nm],
                          100.0 * (res['params'][nm] / INV_TRUTH[nm] - 1.0),
                          res['wh_err'], res['do_err']))
-    print('withheld probe = %s for the props test, %s for the h test; the data-only network'
-          % ('surface', 'centre'))
+    print('withheld probe = the centre (r = 0) in both tests; the data-only network')
     print('(no physics) cannot produce a parameter at all -- its column is the max error at')
     print('the withheld probe, the same metric as the PINN.')
     print('tables : %s' % os.path.join(RESULTS_DIR_NAME, INV_PINN_CSV))
@@ -1591,7 +1603,7 @@ def run_inverse(args):
 
 
 # ============================================================================
-# selftest (no CSV, no Abaqus, ~2-4 min on CPU)
+# selftest (no CSV, no Abaqus, ~4-6 min on CPU)
 # ============================================================================
 def _synth_case(case_id, bi, h, t_end, n_pts, seed):
     """synthetic 'FEA-like' case generated from the exact solution"""
@@ -1686,10 +1698,19 @@ def run_selftest():
     fails += 0 if ok3 else 1
 
     print('===== SELFTEST part 4: inverse machinery (trainable-parameter PINN) =====')
-    args.inv_epochs = 1500
+    # Production h-fit configuration shortened to 8000 epochs: the real 12000-epoch
+    # 0%-noise fit is inside |h/truth - 1| <= 15% from epoch ~5500 on (-4.9% at 5500,
+    # -2.6% best state), so the shortened smoke keeps ~3x margin against the same
+    # gate. The tiny 24x2 net of parts 2-3 stalls on the flat parameter valley
+    # (measured: gap 60% -> 65% at 1500 epochs), so the smoke must exercise the
+    # production 64x4 net and collocation budget.
+    args.inv_epochs = 8000
     args.inv_param_lr = 4e-3
     args.inv_warmup = 400
     args.w_bc_inv = 10.0
+    args.hidden, args.layers = 64, 4
+    args.colloc = 2000
+    args.max_train_min = 10.0
     meas4 = [r for r in build_measurements()
              if r['test_id'] == 'h' and r['noise_pct'] == 0.0]
     case4 = make_true_case()
@@ -1700,19 +1721,20 @@ def run_selftest():
     th4 = torch.tensor([(r['T_meas_C'] - case4['Tinf']) / DELTA_TI for r in meas4],
                        dtype=torch.float32, device=device).unsqueeze(1)
     torch.manual_seed(args.seed); np.random.seed(args.seed); random.seed(args.seed)
-    net4 = PinpNet(24, 2).to(device)
+    net4 = PinpNet(args.hidden, args.layers).to(device)
     ipar4 = InverseParams(('h',)).to(device)
     info4 = train_inverse_net(net4, ipar4, case4, s4, x4, th4, 'h', args, device)
     h_id = ipar4.numpy_values()[0]
     gap0 = abs(INV_GUESS['h'] / INV_TRUTH['h'] - 1.0) * 100.0
     gap1 = abs(h_id / INV_TRUTH['h'] - 1.0) * 100.0
     ok4 = info4['status'] == 'done' and gap1 <= 0.25 * gap0 and math.isfinite(h_id)
-    print('  inverse-h smoke (exact data, 0%% noise, %d sensor points): h = %.4g (%+.2f%%), '
-          'gap %.1f%% -> %.1f%% -> %s'
-          % (len(meas4), h_id, 100.0 * (h_id / INV_TRUTH['h'] - 1.0), gap0, gap1,
+    print('  inverse-h smoke (exact data, 0%% noise, %d sensor points, %dx%d net): '
+          'h = %.4g (%+.2f%%), gap %.1f%% -> %.1f%% -> %s'
+          % (len(meas4), args.hidden, args.layers, h_id,
+             100.0 * (h_id / INV_TRUTH['h'] - 1.0), gap0, gap1,
              'PASS' if ok4 else 'FAIL'))
     fails += 0 if ok4 else 1
-    do4 = DataOnlyNet(24, 2).to(device)
+    do4 = DataOnlyNet(args.hidden, args.layers).to(device)
     train_dataonly(do4, s4, x4, th4, args, device)
     print('  data-only comparator smoke: trained on the same sensors (machinery check) -> PASS')
 
@@ -1752,8 +1774,8 @@ def parse_args(argv):
     ap.add_argument('--parametric', action='store_true',
                     help='one network with log10(Bi) input for all cases')
     ap.add_argument('--inverse-props', action='store_true', dest='inverse_props',
-                    help='test 2: identify k and rho*c from noisy interior probes '
-                         '(Bi = 1 case, noise 0/1/5 percent)')
+                    help='test 2: identify k and rho*c from noisy probes, centre '
+                         'withheld (Bi = 1 case, noise 0/1/5 percent)')
     ap.add_argument('--inverse-h', action='store_true', dest='inverse_h',
                     help='test 3: identify the convection coefficient h from noisy '
                          'surface probes (Bi = 1 case, noise 0/1/5 percent)')

@@ -78,8 +78,8 @@ INV_CASE_ID = 'bi1p0'                     # inverse tests run on the Bi = 1 forw
 INV_TRUTH = {'k': K_CONDUCT, 'rhoc': RHOC_JM3K, 'h': dict(BI_CASES)[INV_CASE_ID]}
 INV_GUESS = {'k': 25.0, 'rhoc': 1.5e6, 'h': 2000.0}    # starting guesses (50-60% low)
 INV_NOISE_PCT = (0.0, 1.0, 5.0)           # sigma = pct/100 * (T_i - T_inf)
-INV_SENSOR_SETS = {'props': ('center', 'r025', 'r050'),   # interior thermocouples
-                   'h': ('r075', 'surface')}              # surface/near-surface sensors
+INV_SENSOR_SETS = {'props': ('r025', 'r050', 'r075', 'surface'),  # surface + interior probes
+                   'h': ('r075', 'surface')}                      # surface/near-surface sensors
 N_SENSOR_TIMES = 60                       # samples per probe, uniform in time
 INV_PARAM_BOUNDS = (0.05, 20.0)           # trial/truth ratio bounds for every parameter
 RESULTS_MEAS = 'sphere_measurements.csv'
@@ -1092,7 +1092,7 @@ def make_reference_figures(fig_dir):
 # ================================================================
 # INVERSE PROBLEM (FEA baseline, tests 2 and 3):
 #   Abaqus transient solves inside scipy.optimize.least_squares
-#   test 'props': unknown k and rho*c from interior thermocouples (surface withheld)
+#   test 'props': unknown k and rho*c from r025/r050/r075/surface probes (centre withheld)
 #   test 'h':     unknown convection coefficient h from surface/near-surface sensors
 #   Protocol: milad-zahedi/pinn-vs-fea-kirsch-plate (GitHub), tests 2-3 -- identical
 #   noisy measurements for both methods (the PINN side is 2_pinn_sphere.py
@@ -1265,9 +1265,9 @@ def run_inverse_fea():
     print('Starting guess: k = %g, rho*c = %.4g, h = %g (50-60%% below truth);'
           % (INV_GUESS['k'], INV_GUESS['rhoc'], INV_GUESS['h']))
     print('bounds trial/truth in [%g, %g].' % INV_PARAM_BOUNDS)
-    print('Sensors (%d times per probe, 0..%.2f s): props = %s (surface withheld);'
+    print('Sensors (%d times per probe, 0..%.2f s): props = %s (centre withheld);'
           % (N_SENSOR_TIMES, inv_t_end(), '/'.join(INV_SENSOR_SETS['props'])))
-    print('           h = %s (core withheld). Noise sigma = pct/100 * (Ti-Tinf) = %g K.'
+    print('           h = %s (centre withheld). Noise sigma = pct/100 * (Ti-Tinf) = %g K.'
           % ('/'.join(INV_SENSOR_SETS['h']), TI_C - TINF_C))
     print('Each residual evaluation = one Abaqus transient solve (mesh %.4g mm);'
           % DEFAULT_SEED_MM)
@@ -1364,9 +1364,9 @@ def run_sensors():
           % (INV_TRUTH['k'], INV_TRUTH['rhoc']))
     print('h = %g W/(m^2 K) -> Bi = %g. Noise 0/1/5%% of (Ti - Tinf) = %g K; window 0..%.2f s;'
           % (INV_TRUTH['h'], bi_true, TI_C - TINF_C, inv_t_end()))
-    print('%d times per probe. Props test sensors (surface withheld): %s; h test sensors'
+    print('%d times per probe. Props test sensors (centre withheld): %s; h test sensors'
           % (N_SENSOR_TIMES, ', '.join(INV_SENSOR_SETS['props'])))
-    print('(core withheld): %s.' % ', '.join(INV_SENSOR_SETS['h']))
+    print('(centre withheld): %s.' % ', '.join(INV_SENSOR_SETS['h']))
     path, rows = write_measurements(results_dir)
     counts = {}
     for r in rows:
@@ -1642,7 +1642,8 @@ def run_selftest():
         times4 = np.linspace(0.0, inv_t_end(), 30)
         bi4 = INV_TRUTH['h'] * (R_MM / 1000.0) / INV_TRUTH['k']
         alpha4 = INV_TRUTH['k'] / INV_TRUTH['rhoc']
-        r4 = {'center': 0.0, 'r025': 0.25 * R_MM, 'r050': 0.5 * R_MM}
+        r4 = {'center': 0.0, 'r025': 0.25 * R_MM, 'r050': 0.5 * R_MM,
+              'r075': 0.75 * R_MM, 'surface': R_MM}
         meas4 = {}
         for tg in INV_SENSOR_SETS['props']:
             T4 = _exact_T_trial(np.full(times4.shape, r4[tg]), times4, bi4, alpha4,
