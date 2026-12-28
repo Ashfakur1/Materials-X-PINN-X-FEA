@@ -15,11 +15,11 @@ PINN benchmark context: Raissi, Perdikaris & Karniadakis (2019), J. Comput. Phys
 378, 686-707; Zobeiry & Humfeld (2021), Eng. Appl. Artif. Intell. 101, 104232
 (PINN vs FE comparison protocol).
 
-Inverse tests (FEA baseline, `--inverse`): the synthetic-measurement protocol follows
-milad-zahedi/pinn-vs-fea-kirsch-plate (GitHub), tests 2 (unknown material) and
-3 (unknown load): measurements = exact series with the TRUE parameters + Gaussian
-noise of 0/1/5% of (T_i - T_inf), identical data for both methods, starting guess
-40-60% below truth. Inverse heat conduction context: Sharahy & Sawlan (2023),
+Inverse tests (FEA baseline, `--inverse`): measurements = exact series with the TRUE
+parameters + Gaussian noise of 0/1/5% of (T_i - T_inf), identical data for both
+methods, starting guess 40-60% below truth (project-definition protocol; test 2 =
+unknown material, test 3 = unknown load). Inverse heat conduction context:
+Sharahy & Sawlan (2023),
 "Estimation of Temperature-Dependent Thermal Conductivity and Heat Capacity Given
 Boundary Data", Computation 11(9), 184. DOI: 10.3390/computation11090184.
 """
@@ -70,7 +70,7 @@ MESH_STUDY_CASE = 'bi1p0'
 MESH_SEEDS_MM = [R_MM / 4.0, R_MM / 8.0, R_MM / 16.0, R_MM / 32.0]
 
 # ---- inverse problem (tests 2 and 3) ----------------------------------------
-# Protocol (milad-zahedi/pinn-vs-fea-kirsch-plate, GitHub): both methods (Abaqus inside
+# Protocol (project definition): both methods (Abaqus inside
 # scipy.optimize.least_squares here, PINN in 2_pinn_sphere.py) fit the SAME synthetic
 # measurements, generated from the exact series with the TRUE parameters plus Gaussian
 # noise; the starting guess is deliberately 40-60% below truth.
@@ -190,7 +190,7 @@ def case_settings(bi):
 # ================================================================
 # INVERSE MEASUREMENT DATA (exact series + noise, fully deterministic)
 #   measurements = T_exact(true parameters) + N(0, sigma), sigma = pct/100*(Ti-Tinf)
-#   (protocol: milad-zahedi/pinn-vs-fea-kirsch-plate, tests 2-3; the exact series is
+#   (project-definition protocol, tests 2-3; the exact series is
 #   Bergman et al. (2011), Eq. (5.51a-c))
 # ================================================================
 def inv_measurement_seed(test_id, noise_pct):
@@ -1094,8 +1094,8 @@ def make_reference_figures(fig_dir):
 #   Abaqus transient solves inside scipy.optimize.least_squares
 #   test 'props': unknown k and rho*c from r025/r050/r075/surface probes (centre withheld)
 #   test 'h':     unknown convection coefficient h from surface/near-surface sensors
-#   Protocol: milad-zahedi/pinn-vs-fea-kirsch-plate (GitHub), tests 2-3 -- identical
-#   noisy measurements for both methods (the PINN side is 2_pinn_sphere.py
+#   Protocol (project definition), tests 2-3: identical noisy measurements for
+#   both methods (the PINN side is 2_pinn_sphere.py
 #   --inverse-props / --inverse-h), starting guess 40-60% below truth.
 # ================================================================
 def _inv_noise_tag(noise_pct):
@@ -1256,7 +1256,7 @@ def run_inverse_fea():
     tests, noises, max_evals = _parse_inv_selection()
     bi_true = INV_TRUTH['h'] * (R_MM / 1000.0) / INV_TRUTH['k']
     print('===== INVERSE PROBLEM: FEA baseline (Abaqus inside scipy least_squares) =====')
-    print('Protocol (milad-zahedi/pinn-vs-fea-kirsch-plate, GitHub, tests 2-3): both')
+    print('Protocol (project definition, tests 2-3): both')
     print('methods fit the SAME synthetic measurements = exact series with the TRUE')
     print('parameters + Gaussian noise; PINN side: 2_pinn_sphere.py --inverse-props/--inverse-h.')
     print('Truth (parameters that generated the data): k = %g W/(m K), rho*c = %.4g J/(m^3 K),'
@@ -1897,8 +1897,8 @@ def _run_abaqus_extract_inner():
 # ================================================================
 # DISPATCH
 # ================================================================
-# flag-like arguments pasted from chat/PDF often arrive with an en/em dash instead
-# of two hyphens; normalise flag tokens only, real paths are never touched
+# flag-like arguments sometimes arrive with an en/em dash instead of two hyphens;
+# normalise flag tokens only, real paths are never touched
 def _normalize_dash_args(argv):
     known = ('selftest', 'mesh-study', 'figs-only', 'extract', 'sensors', 'inverse')
     out, changed = [], []

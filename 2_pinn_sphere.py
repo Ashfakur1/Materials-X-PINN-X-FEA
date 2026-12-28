@@ -21,9 +21,8 @@ Method references:
   - DeepXDE overview of the PINN algorithm: Lu, Meng, Mao & Karniadakis,
     arXiv:1907.04502 (SIAM Review 63(1), 208-228, 2021).
   - inverse test protocol (identical noisy measurements for both methods, noise
-    0/1/5% of (T_i - T_inf), starting guess 40-60% below truth):
-    milad-zahedi/pinn-vs-fea-kirsch-plate (GitHub), tests 2 (unknown material)
-    and 3 (unknown load).
+    0/1/5% of (T_i - T_inf), starting guess 40-60% below truth): project
+    definition; tests 2 (unknown material) and 3 (unknown load).
 
 Exact solution and nondimensionalisation:
   - theta(x, Fo) = sum Cn exp(-zn^2 Fo) sin(zn x)/(zn x); 1 - zn cot zn = Bi;
@@ -83,7 +82,7 @@ RUNS_CSV = 'pinn_runs.csv'
 METRICS_CSV = 'pinn_metrics.csv'
 
 # ---- inverse problem (tests 2 and 3) ----------------------------------------
-# Protocol (milad-zahedi/pinn-vs-fea-kirsch-plate, GitHub): both methods (trainable-
+# Protocol (project definition): both methods (trainable-
 # parameter PINN here, Abaqus inside scipy.optimize.least_squares in step 1) fit the
 # SAME synthetic measurements = exact series with the TRUE parameters + Gaussian
 # noise; the starting guess is deliberately 40-60% below truth.
@@ -171,7 +170,7 @@ def T_exact(x_arr, t_arr, bi, alpha_over_r2, ti=TI_C, tinf=TINF_C, n_terms=60):
 # ============================================================================
 # INVERSE MEASUREMENT DATA (identical to step 1 -- single measurement data set)
 #   measurements = T_exact(true parameters) + N(0, sigma), sigma = pct/100*(Ti-Tinf)
-#   (protocol: milad-zahedi/pinn-vs-fea-kirsch-plate, tests 2-3; the exact series is
+#   (project-definition protocol, tests 2-3; the exact series is
 #   Bergman et al. (2011), Eq. (5.51a-c))
 # ============================================================================
 def inv_measurement_seed(test_id, noise_pct):
@@ -627,13 +626,13 @@ def train_parametric_net(net, cases, tens_by_case, args, device):
 #   test 'props': unknown k and rho*c from r025/r050/r075/surface probes (centre withheld)
 #   test 'h':     unknown convection coefficient h from surface/near-surface sensors
 #   The parameters enter the loss directly: Fo_end = alpha t_end/R^2 with the trainable
-#   alpha = k/(rho*c) (PDE residual) and Bi = h R/k (Robin BC residual). Log-
-#   parameterised trainable variables follow the Zahedi (2024) protocol; the PINN
-#   inverse formulation follows Raissi et al. (2019) and Sharahy & Sawlan (2023).
+#   alpha = k/(rho*c) (PDE residual) and Bi = h R/k (Robin BC residual). Log10-
+#   parameterised trainable variables follow Raissi et al. (2019); the inverse
+#   heat-conduction formulation follows Sharahy & Sawlan (2023).
 # ============================================================================
 class InverseParams(nn.Module):
     """Trainable physical parameters as log10(param/truth), starting 40-60% below
-    truth (Zahedi (2024) protocol). values() keeps the autograd graph, so Adam
+    truth (project definition). values() keeps the autograd graph, so Adam
     updates the physics directly."""
 
     def __init__(self, names):
@@ -656,7 +655,7 @@ class InverseParams(nn.Module):
 class DataOnlyNet(nn.Module):
     """Same featurisation as PinpNet but a plain output (no hard-IC ansatz, no physics
     loss): trained on the sensor measurements only -- the comparator that shows what
-    the sensors alone can and cannot predict (Zahedi (2024), test 3)."""
+    the sensors alone can and cannot predict (test 3)."""
 
     def __init__(self, width, depth):
         super().__init__()
@@ -700,8 +699,8 @@ def train_inverse_net(net, ipar, case_true, s_d, x_d, th_d, test_id, args, devic
       h:     Fo_end fixed true, Bi = h R / k_true
     Inverse-specific design (the forward trainers are untouched):
       - parameter warm-up (--inv-warmup epochs): with a random-init field the early
-        BC/PDE gradients can point the parameters the WRONG way (smoke run: h drifted
-        2000 -> 1408, away from truth 5000), so the parameters stay at their guess
+        BC/PDE gradients can point the parameters the WRONG way, so the parameters
+        stay at their guess
         while the field net settles; afterwards they train with their own fresh Adam
         state and their own learning rate (--inv-param-lr) in log10 space;
       - the Robin BC residual carries its own inverse weight (--w-bc-inv): for the h
@@ -822,7 +821,7 @@ def train_inverse_net(net, ipar, case_true, s_d, x_d, th_d, test_id, args, devic
 
 
 def train_dataonly(net, s_d, x_d, th_d, args, device):
-    """Supervised fit on the same measurements, no physics terms (Zahedi (2024))."""
+    """Supervised fit on the same measurements, no physics terms (machinery comparator)."""
     opt = torch.optim.Adam(params_of(net), lr=args.lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.inv_epochs)
     best_state, best_err = None, float('inf')
@@ -1477,8 +1476,8 @@ def run_inverse(args):
     print('686-707 (trainable log10(param/truth) inside the PINN loss); inverse heat')
     print('conduction: Sharahy & Sawlan (2023), Computation 11(9), 184; property retrieval')
     print('from FE data: Waseem & Mielle (2025), arXiv:2511.23449; protocol (identical noisy')
-    print('measurements for both methods, guess 40-60% below truth):')
-    print('milad-zahedi/pinn-vs-fea-kirsch-plate (GitHub), tests 2-3.')
+    print('measurements for both methods, guess 40-60% below truth): project definition,')
+    print('tests 2-3.')
     print('torch %s | device: %s | threads: %d'
           % (torch.__version__, device.type, torch.get_num_threads()))
     case_true = make_true_case()
@@ -1669,7 +1668,7 @@ def run_selftest():
     info = train_case_net(net, case, tens, args, device)
     mf = metrics_vs_fea(net, case, device)
     me = metrics_vs_exact(net, case, device, n_s=41, n_x=21)
-    # this gate checks the training machinery, not thesis accuracy: the tiny 32x2
+    # this gate checks the training machinery, not production accuracy: the tiny 32x2
     # net plateaus near the data-exclusion boundary; the 64x4 default net is the
     # production configuration
     ok2 = (info['status'] == 'done' and mf['max'] < 8.0
@@ -1698,12 +1697,10 @@ def run_selftest():
     fails += 0 if ok3 else 1
 
     print('===== SELFTEST part 4: inverse machinery (trainable-parameter PINN) =====')
-    # Production h-fit configuration shortened to 8000 epochs: the real 12000-epoch
-    # 0%-noise fit is inside |h/truth - 1| <= 15% from epoch ~5500 on (-4.9% at 5500,
-    # -2.6% best state), so the shortened smoke keeps ~3x margin against the same
-    # gate. The tiny 24x2 net of parts 2-3 stalls on the flat parameter valley
-    # (measured: gap 60% -> 65% at 1500 epochs), so the smoke must exercise the
-    # production 64x4 net and collocation budget.
+    # Production h-fit configuration shortened to 8000 epochs: the shortened smoke
+    # keeps ~3x margin against the same convergence gate as the full 12000-epoch
+    # fit. The tiny 24x2 net of parts 2-3 stalls on the flat parameter valley,
+    # so the smoke must exercise the production 64x4 net and collocation budget.
     args.inv_epochs = 8000
     args.inv_param_lr = 4e-3
     args.inv_warmup = 400
@@ -1742,7 +1739,7 @@ def run_selftest():
     if fails == 0:
         print('===== SELFTEST PASSED ===== everything except long training is verified.')
     else:
-        print('===== SELFTEST FAILED (%d check(s)) ===== paste the console output back.' % fails)
+        print('===== SELFTEST FAILED (%d check(s)) ===== see the failures above.' % fails)
         sys.exit(1)
 
 
@@ -1750,7 +1747,7 @@ def run_selftest():
 # CLI
 # ============================================================================
 def normalise_flags(argv):
-    """flags pasted from chat/PDF often arrive with an en/em dash instead of
+    """flags sometimes arrive with an en/em dash instead of
     two hyphens; rewrite any such token to a clean '--flag' form"""
     out, fixed = [], []
     for a in argv:
@@ -1768,7 +1765,7 @@ def normalise_flags(argv):
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(description='PINN for the quenched sphere (thesis step 2)')
+    ap = argparse.ArgumentParser(description='PINN for the quenched sphere (step 2)')
     ap.add_argument('--selftest', action='store_true', help='run the self-test and exit')
     ap.add_argument('--case', default='all', help='bi0p1 | bi1p0 | bi10 | all')
     ap.add_argument('--parametric', action='store_true',
